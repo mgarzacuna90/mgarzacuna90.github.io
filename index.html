@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>¿A cuál quieres entrar?</title>
+<style>
+  :root{
+    --fondo:#f3f5f4; --tarjeta:#ffffff; --texto:#17211f; --apagado:#5b6965; --borde:#d9e0dd;
+    --prestamos:#0f766e; --tienda:#b45309;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --fondo:#111615; --tarjeta:#1a2120; --texto:#e8eeec; --apagado:#9aa8a3; --borde:#2b3532;
+           --prestamos:#2dd4bf; --tienda:#f5a54a; }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--fondo); color:var(--texto);
+    font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+    display:flex; align-items:center; justify-content:center;
+  }
+  main{width:100%; max-width:460px; padding:24px 20px}
+  h1{font-size:1.7rem; line-height:1.2; margin:0 0 1.4rem; font-weight:700; letter-spacing:-.01em}
+  .opciones{display:grid; gap:14px}
+  a.app{
+    display:block; text-decoration:none; color:inherit;
+    background:var(--tarjeta); border:1px solid var(--borde); border-left:10px solid var(--color);
+    border-radius:14px; padding:22px 20px; min-height:88px;
+  }
+  a.app:hover{border-color:var(--color)}
+  a.app:focus-visible{outline:3px solid var(--color); outline-offset:3px}
+  a.app:active{transform:scale(.99)}
+  .nombre{display:block; font-size:1.35rem; font-weight:700}
+  .detalle{display:block; margin-top:.25rem; color:var(--apagado); font-size:1rem}
+  .prestamos{--color:var(--prestamos)}
+  .tienda{--color:var(--tienda)}
+  @media (prefers-reduced-motion: reduce){ a.app:active{transform:none} }
+</style>
+</head>
+<body>
+<main>
+  <h1>¿A cuál quieres entrar?</h1>
+  <nav class="opciones" aria-label="Aplicaciones">
+    <a class="app prestamos" href="/UnidadP/">
+      <span class="nombre">Control de préstamos</span>
+      <span class="detalle">Clientes, abonos y cobros</span>
+    </a>
+    <a class="app tienda" href="/tienda/">
+      <span class="nombre">Mi tienda</span>
+      <span class="detalle">Vender, productos y cuentas por cobrar</span>
+    </a>
+  </nav>
+</main>
+</body>
+</html>
