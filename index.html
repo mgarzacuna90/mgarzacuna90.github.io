@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
-<title>¿A cuál quieres entrar?</title>
+<title>Mis apps</title>
 <style>
   :root{
     --fondo:#f3f5f4; --tarjeta:#ffffff; --texto:#17211f; --apagado:#5b6965; --borde:#d9e0dd;
-    --prestamos:#0f766e; --tienda:#b45309;
+    --prestamos:#0f766e; --tienda:#b45309; --aportaciones:#6d28d9; --mal:#b42318;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark){
     :root{ --fondo:#111615; --tarjeta:#1a2120; --texto:#e8eeec; --apagado:#9aa8a3; --borde:#2b3532;
-           --prestamos:#2dd4bf; --tienda:#f5a54a; }
+           --prestamos:#2dd4bf; --tienda:#f5a54a; --aportaciones:#b794f6; --mal:#ff8a80; }
   }
   *{box-sizing:border-box}
-  html,body{height:100%}
+  [hidden]{display:none !important}
+  html,body{min-height:100%}
   body{
-    margin:0; background:var(--fondo); color:var(--texto);
+    margin:0; min-height:100vh; background:var(--fondo); color:var(--texto);
     font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
     display:flex; align-items:center; justify-content:center;
   }
   main{width:100%; max-width:460px; padding:24px 20px}
-  h1{font-size:1.7rem; line-height:1.2; margin:0 0 1.4rem; font-weight:700; letter-spacing:-.01em}
+  h1{font-size:1.7rem; line-height:1.2; margin:0 0 1.4rem; font-weight:700}
   .opciones{display:grid; gap:14px}
   a.app{
     display:block; text-decoration:none; color:inherit;
@@ -33,27 +34,108 @@
   }
   a.app:hover{border-color:var(--color)}
   a.app:focus-visible{outline:3px solid var(--color); outline-offset:3px}
-  a.app:active{transform:scale(.99)}
   .nombre{display:block; font-size:1.35rem; font-weight:700}
   .detalle{display:block; margin-top:.25rem; color:var(--apagado); font-size:1rem}
   .prestamos{--color:var(--prestamos)}
   .tienda{--color:var(--tienda)}
-  @media (prefers-reduced-motion: reduce){ a.app:active{transform:none} }
+  .aportaciones{--color:var(--aportaciones)}
+  form{display:grid; gap:8px}
+  input,button{font:inherit; width:100%; padding:14px; border-radius:12px; border:1px solid var(--borde); background:var(--tarjeta); color:var(--texto)}
+  button{cursor:pointer; font-weight:700}
+  #entrar{background:var(--prestamos); border-color:var(--prestamos); color:var(--fondo); margin-top:8px}
+  #salir{margin-top:22px; font-weight:400}
+  #mensaje{min-height:1.4em; margin:12px 0 0; color:var(--apagado); font-size:1rem}
+  #mensaje.mal{color:var(--mal)}
+  #cuenta{margin:-.8rem 0 1.2rem; color:var(--apagado); font-size:1rem; overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
-  <h1>¿A cuál quieres entrar?</h1>
-  <nav class="opciones" aria-label="Aplicaciones">
-    <a class="app prestamos" href="/UnidadP/">
+  <h1 id="titulo">Cargando…</h1>
+  <p id="cuenta" hidden></p>
+
+  <form id="acceso" hidden>
+    <label for="correo">Correo</label>
+    <input id="correo" type="email" autocomplete="username" required>
+    <label for="clave">Contraseña</label>
+    <input id="clave" type="password" autocomplete="current-password" required>
+    <button id="entrar" type="submit">Entrar</button>
+  </form>
+
+  <nav id="apps" class="opciones" aria-label="Aplicaciones" hidden>
+    <a class="app prestamos" data-app="prestamos" href="/UnidadP/" hidden>
       <span class="nombre">Control de préstamos</span>
       <span class="detalle">Clientes, abonos y cobros</span>
     </a>
-    <a class="app tienda" href="/tienda/">
+    <a class="app tienda" data-app="tienda" href="/tienda/" hidden>
       <span class="nombre">Mi tienda</span>
       <span class="detalle">Vender, productos y cuentas por cobrar</span>
     </a>
+    <a class="app aportaciones" data-app="aportaciones" href="/Aportaciones/" hidden>
+      <span class="nombre">Aportaciones</span>
+      <span class="detalle">Proyectos, abonos y gastos</span>
+    </a>
   </nav>
+
+  <p id="mensaje" role="status"></p>
+  <button id="salir" type="button" hidden>Cerrar sesión</button>
 </main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// La clave "publishable" es pública por diseño; los permisos los protege la base.
+const sb = window.supabase && window.supabase.createClient(
+  'https://jkbkqsklajbfrfwilvfa.supabase.co', 'sb_publishable_MLH5q7eG7weaUUSCCdYi6Q_SbwcDpzt');
+const $ = (id) => document.getElementById(id);
+const enlaces = [...document.querySelectorAll('[data-app]')];
+
+function aviso(texto, mal) { $('mensaje').textContent = texto || ''; $('mensaje').className = mal ? 'mal' : ''; }
+
+function ver(titulo, { formulario = false, apps = null, correo = '' }) {
+  $('titulo').textContent = titulo;
+  $('acceso').hidden = !formulario;
+  $('cuenta').hidden = !correo; $('cuenta').textContent = correo;
+  $('salir').hidden = !correo;
+  $('apps').hidden = !apps;
+  enlaces.forEach((a) => { a.hidden = !(apps && apps.includes(a.dataset.app)); });
+}
+
+const TODAS = ['prestamos', 'tienda', 'aportaciones'];
+
+async function pintar() {
+  // Sin la librería o sin conexión se muestran todas: cada app pide su propio permiso
+  if (!sb) { ver('¿A cuál quieres entrar?', { apps: TODAS }); aviso('Sin conexión. Revisa tu internet.', true); return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { ver('Inicia sesión', { formulario: true }); return; }
+  const correo = session.user.email;
+  const { data, error } = await sb.from('acceso_apps').select('app, rol');
+  if (error) { ver('¿A cuál quieres entrar?', { apps: TODAS, correo }); aviso('No se pudieron revisar tus permisos. Revisa tu internet.', true); return; }
+  ver('¿A cuál quieres entrar?', { apps: data.map((f) => f.app), correo });
+  const socio = data.some((f) => f.app === 'prestamos' && f.rol === 'socio');
+  if (socio) document.querySelector('[data-app="prestamos"] .detalle').textContent = 'Solo consulta';
+  aviso(data.length ? '' : 'Esta cuenta todavía no tiene acceso a ninguna app.', !data.length);
+}
+
+$('acceso').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!sb) return;
+  $('entrar').disabled = true; aviso('Entrando…');
+  const { error } = await sb.auth.signInWithPassword({ email: $('correo').value.trim(), password: $('clave').value });
+  $('entrar').disabled = false;
+  if (error) { aviso('No se pudo entrar. Revisa tu correo, contraseña e internet.', true); return; }
+  $('clave').value = ''; aviso('');
+  pintar();
+});
+
+$('salir').addEventListener('click', async () => {
+  if (!confirm('¿Cerrar sesión en este dispositivo?')) return;
+  await sb.auth.signOut({ scope: 'local' });
+  location.reload();
+});
+
+// Al regresar con "atrás" desde una app, vuelve a revisar la sesión
+window.addEventListener('pageshow', (e) => { if (e.persisted) pintar(); });
+pintar();
+</script>
 </body>
 </html>
